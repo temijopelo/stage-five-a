@@ -10,6 +10,7 @@ export function useDataStream() {
   let memory = 60;
   let network = 30;
   let latency = 48;
+  let updateInterval = 600;
 
   function smoothRandom(
     previous: number,
@@ -116,7 +117,7 @@ export function useDataStream() {
     store.ingestSnapshot(candidate);
     retryDelay = 2000;
 
-    timeoutId = window.setTimeout(tick, retryDelay);
+    timeoutId = window.setTimeout(tick, updateInterval);
   }
 
   function startLoop() {

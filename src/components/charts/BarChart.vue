@@ -1,5 +1,9 @@
 <template>
-  <MetricChart v-bind="props" mode="bar" />
+  <div
+    class="rounded-3xl border border-[var(--border)] bg-[var(--card)] p-4 shadow-[var(--shadow)] backdrop-blur"
+  >
+    <MetricChart v-bind="props" mode="bar" />
+  </div>
 </template>
 
 <script setup lang="ts">

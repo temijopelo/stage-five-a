@@ -16,7 +16,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref, watch } from "vue";
 import VChart from "vue-echarts";
 import { use } from "echarts/core";
 import { BarChart, LineChart } from "echarts/charts";
@@ -66,7 +66,10 @@ const hasData = computed(() =>
 );
 const updateOptions = { notMerge: false, lazyUpdate: true };
 
-const chartOption = computed(() => {
+let pendingUpdate: ReturnType<typeof setTimeout> | null = null;
+const cachedOption = ref<ReturnType<typeof buildChartOption> | null>(null);
+
+function buildChartOption() {
   const labels = props.series[0]?.data.map((point) => point.label) ?? [];
   const maxValue = Math.max(
     10,
@@ -136,18 +139,42 @@ const chartOption = computed(() => {
       emphasis: { focus: "series" },
     })),
   };
+}
+
+const chartOption = computed(() => {
+  if (cachedOption.value === null) {
+    cachedOption.value = buildChartOption();
+  }
+  return cachedOption.value;
 });
+
+watch(
+  () => [props.series, props.mode],
+  () => {
+    if (pendingUpdate !== null) {
+      clearTimeout(pendingUpdate);
+    }
+    pendingUpdate = setTimeout(() => {
+      cachedOption.value = buildChartOption();
+      pendingUpdate = null;
+    }, 250);
+  },
+  { deep: false },
+);
 </script>
 
 <style scoped>
 .chart-shell {
   width: 100%;
+  max-width: 100%;
   min-height: 220px;
   position: relative;
+  overflow: hidden;
 }
 
 .chart-canvas {
   width: 100%;
+  max-width: 100%;
 }
 
 .chart-empty {

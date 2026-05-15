@@ -1,17 +1,43 @@
 <template>
-  <div class="metric-card" :class="[severityClass, { active }]">
-    <div class="metric-topline">
-      <p class="label">{{ label }}</p>
-      <span class="badge">{{ badge }}</span>
+  <div
+    class="rounded-3xl border p-4 shadow-[var(--shadow)] backdrop-blur transition duration-200 sm:p-5"
+    :class="[severityClass, active ? activeClass : baseClass]"
+  >
+    <div class="flex items-center justify-between gap-3">
+      <p
+        class="m-0 text-[0.72rem] uppercase tracking-[0.14em] text-[var(--muted)]"
+      >
+        {{ label }}
+      </p>
+      <span
+        class="rounded-full border border-[var(--border)] bg-white/5 px-2.5 py-1 text-[0.66rem] uppercase tracking-[0.1em] text-[var(--muted)]"
+      >
+        {{ badge }}
+      </span>
     </div>
-    <p class="value">
-      {{ displayValue }}<span>{{ unit }}</span>
+
+    <p
+      class="m-0 mt-3 flex items-baseline gap-1 text-[clamp(1.4rem,4vw,2rem)] font-bold leading-none tracking-[-0.04em] text-[var(--text)]"
+    >
+      {{ displayValue }}
+      <span class="text-xs font-medium text-[var(--muted)] sm:text-sm">{{
+        unit
+      }}</span>
     </p>
-    <div class="metric-bottom">
-      <p class="trend" :class="trend >= 0 ? 'up' : 'down'">
+
+    <div class="mt-3 flex items-center justify-between gap-3">
+      <p
+        class="m-0 text-sm font-semibold"
+        :class="trend >= 0 ? 'text-emerald-300' : 'text-rose-300'"
+      >
         {{ trend >= 0 ? "▲" : "▼" }} {{ Math.abs(trend).toFixed(1) }}
       </p>
-      <p v-if="detail" class="detail">{{ detail }}</p>
+      <p
+        v-if="detail"
+        class="m-0 text-right text-xs text-[var(--muted)] sm:text-sm"
+      >
+        {{ detail }}
+      </p>
     </div>
   </div>
 </template>
@@ -39,112 +65,19 @@ const props = withDefaults(
 
 const displayValue = computed(() => props.value.toFixed(1));
 
+// Use theme-aware card backgrounds (no gradients) so light mode stays clean
+const activeClass = "border-cyan-300/45 bg-[var(--card-strong)]";
+const baseClass = "border-[var(--border)] bg-[var(--card)]";
+
 const severityClass = computed(() => {
-  if (props.value >= 80) return "critical";
-  if (props.value >= 60) return "warning";
-  return "normal";
+  if (props.value >= 80) {
+    return "border-rose-300/30 bg-[var(--card)]";
+  }
+
+  if (props.value >= 60) {
+    return "border-amber-300/30 bg-[var(--card)]";
+  }
+
+  return "";
 });
 </script>
-
-<style scoped>
-.metric-card {
-  border: 1px solid rgba(148, 163, 184, 0.14);
-  border-radius: 24px;
-  padding: 1.25rem 1.25rem;
-  background: linear-gradient(
-    180deg,
-    rgba(15, 23, 42, 0.86),
-    rgba(15, 23, 42, 0.7)
-  );
-  box-shadow: 0 24px 60px rgba(2, 6, 23, 0.24);
-  backdrop-filter: blur(18px);
-  transition:
-    transform 180ms ease,
-    border-color 180ms ease,
-    box-shadow 180ms ease;
-}
-
-.metric-card.active {
-  border-color: rgba(125, 211, 252, 0.56);
-  box-shadow: 0 30px 72px rgba(8, 47, 73, 0.28);
-  transform: translateY(-2px);
-}
-
-.metric-card.critical {
-  background: linear-gradient(
-    180deg,
-    rgba(91, 33, 182, 0.16),
-    rgba(15, 23, 42, 0.84)
-  );
-}
-
-.metric-card.warning {
-  background: linear-gradient(
-    180deg,
-    rgba(217, 119, 6, 0.14),
-    rgba(15, 23, 42, 0.84)
-  );
-}
-
-.metric-topline,
-.metric-bottom {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-.label {
-  margin: 0;
-  color: #94a3b8;
-  font-size: 0.85rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.badge {
-  border-radius: 999px;
-  padding: 0.22rem 0.65rem;
-  background: rgba(148, 163, 184, 0.12);
-  color: #cbd5e1;
-  font-size: 0.72rem;
-  text-transform: uppercase;
-}
-
-.value {
-  margin: 0.65rem 0 0.9rem;
-  display: flex;
-  align-items: baseline;
-  gap: 0.4rem;
-  font-size: clamp(1.4rem, 2vw, 2rem);
-  font-weight: 700;
-  letter-spacing: -0.04em;
-}
-
-.value span {
-  font-size: 0.9rem;
-  color: #94a3b8;
-  font-weight: 500;
-}
-
-.trend {
-  margin: 0;
-  font-size: 0.9rem;
-  font-weight: 600;
-}
-
-.trend.up {
-  color: #86efac;
-}
-
-.trend.down {
-  color: #fda4af;
-}
-
-.detail {
-  margin: 0;
-  color: #cbd5e1;
-  font-size: 0.82rem;
-  text-align: right;
-}
-</style>

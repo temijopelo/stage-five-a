@@ -1,5 +1,5 @@
 import { defineStore } from "pinia";
-import { computed, reactive, ref } from "vue";
+import { computed, reactive, ref, shallowRef } from "vue";
 import { format } from "date-fns";
 import {
   METRIC_KEYS,
@@ -63,12 +63,18 @@ function loadTheme(): "light" | "dark" {
 }
 
 export const useDashboardStore = defineStore("dashboard", () => {
-  const metricData = reactive<Record<MetricKey, MetricPoint[]>>({
+  const metricData = shallowRef<Record<MetricKey, MetricPoint[]>>({
     cpu: [],
     memory: [],
     network: [],
     latency: [],
   });
+  let filteredDataCache: Record<TimeRange, Record<MetricKey, MetricPoint[]>> = {
+    "1m": { cpu: [], memory: [], network: [], latency: [] },
+    "5m": { cpu: [], memory: [], network: [], latency: [] },
+    "1h": { cpu: [], memory: [], network: [], latency: [] },
+  };
+  let lastCacheInvalidation = 0;
 
   const activities = ref<ActivityEvent[]>([]);
   const isStreaming = ref(true);
@@ -87,8 +93,20 @@ export const useDashboardStore = defineStore("dashboard", () => {
   });
 
   function getFilteredMetricData(key: MetricKey) {
-    const cutoff = Date.now() - TIME_RANGE_WINDOWS[timeRange.value];
-    return metricData[key].filter((point) => point.timestamp >= cutoff);
+    const now = Date.now();
+    if (now - lastCacheInvalidation > 500) {
+      lastCacheInvalidation = now;
+      const ranges: TimeRange[] = ["1m", "5m", "1h"];
+      ranges.forEach((range) => {
+        const cutoff = now - TIME_RANGE_WINDOWS[range];
+        METRIC_KEYS.forEach((metricKey) => {
+          filteredDataCache[range][metricKey] = metricData.value[
+            metricKey
+          ].filter((point) => point.timestamp >= cutoff);
+        });
+      });
+    }
+    return filteredDataCache[timeRange.value][key];
   }
 
   const summaries = computed<MetricSummary[]>(() =>
@@ -162,7 +180,7 @@ export const useDashboardStore = defineStore("dashboard", () => {
 
   const feedCount = computed(() => activities.value.length);
   const sampleCount = computed(() =>
-    METRIC_KEYS.reduce((total, key) => total + metricData[key].length, 0),
+    METRIC_KEYS.reduce((total, key) => total + metricData.value[key].length, 0),
   );
 
   function pushMetricPoint(key: MetricKey, value: number, timestamp: number) {
@@ -171,14 +189,18 @@ export const useDashboardStore = defineStore("dashboard", () => {
       ? Math.min(definition.max, Math.max(definition.min, value))
       : definition.min;
 
-    metricData[key].push({
+    const newPoint = {
       timestamp,
       value: clampedValue,
       label: format(timestamp, "HH:mm:ss"),
-    });
+    };
 
-    if (metricData[key].length > MAX_HISTORY) {
-      metricData[key].splice(0, metricData[key].length - MAX_HISTORY);
+    const currentData = metricData.value;
+    const keyData = currentData[key];
+    keyData.push(newPoint);
+
+    if (keyData.length > MAX_HISTORY) {
+      keyData.splice(0, keyData.length - MAX_HISTORY);
     }
   }
 
@@ -190,6 +212,8 @@ export const useDashboardStore = defineStore("dashboard", () => {
     METRIC_KEYS.forEach((key) => {
       pushMetricPoint(key, snapshot.metrics[key], snapshot.timestamp);
     });
+
+    metricData.value = { ...metricData.value };
 
     lastUpdateAt.value = snapshot.timestamp;
     connectionStatus.value = snapshot.connectionStatus ?? "live";

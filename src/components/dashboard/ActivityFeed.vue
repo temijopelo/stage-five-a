@@ -27,42 +27,75 @@ function formatTime(ts: number): string {
 </script>
 
 <template>
-  <section class="feed-panel">
-    <header class="feed-header">
+  <section
+    class="rounded-3xl border border-[var(--border)] bg-[var(--card)] p-4 shadow-[var(--shadow)] backdrop-blur sm:p-6"
+  >
+    <header class="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <p class="eyebrow">Activity feed</p>
-        <h2>Live event stream</h2>
+        <p class="m-0 text-[0.72rem] uppercase tracking-[0.14em] text-cyan-300">
+          Activity feed
+        </p>
+        <h2
+          class="m-0 mt-1 text-lg font-semibold text-[var(--text)] sm:text-xl"
+        >
+          Live event stream
+        </h2>
       </div>
-      <span class="count">{{ filteredActivities.length }} events</span>
+      <span
+        class="rounded-full border border-(--accent-2)/50 bg-(--accent-2)/50 px-3 py-1 text-xs font-medium text-(--accent-2)"
+      >
+        {{ filteredActivities.length }} events
+      </span>
     </header>
 
-    <div class="feed-controls">
+    <div class="mt-5 grid gap-3">
       <input
         v-model="query"
         type="search"
         placeholder="Search logs, alerts, and sources"
+        class="w-full rounded-2xl border border-[var(--border)] px-4 py-3 text-sm text-[var(--text)] outline-none ring-cyan-300/35 placeholder:text-slate-500 focus:ring-2"
       />
-      <div class="severity-pills">
+      <div class="flex flex-wrap gap-2">
         <button
-          :class="{ active: severityFilter === 'all' }"
+          class="rounded-full border px-3 py-1.5 text-xs transition"
+          :class="
+            severityFilter === 'all'
+              ? 'border-(--selected)/40 bg-(--selected)/50 text-(--selected)'
+              : 'border-[var(--border)]  text-[var(--muted)] hover:text-[var(--text)]'
+          "
           @click="severityFilter = 'all'"
         >
           All
         </button>
         <button
-          :class="{ active: severityFilter === 'info' }"
+          class="rounded-full border px-3 py-1.5 text-xs transition"
+          :class="
+            severityFilter === 'info'
+              ? 'border-(--selected)/40 bg-(--selected)/50 text-(--selected)'
+              : 'border-[var(--border)]  text-[var(--muted)] hover:text-[var(--text)]'
+          "
           @click="severityFilter = 'info'"
         >
           Info
         </button>
         <button
-          :class="{ active: severityFilter === 'warning' }"
+          class="rounded-full border px-3 py-1.5 text-xs transition"
+          :class="
+            severityFilter === 'warning'
+              ? 'border-(--selected)/40 bg-(--selected)/50 text-(--selected)'
+              : 'border-[var(--border)]  text-[var(--muted)] hover:text-[var(--text)]'
+          "
           @click="severityFilter = 'warning'"
         >
           Warning
         </button>
         <button
-          :class="{ active: severityFilter === 'critical' }"
+          class="rounded-full border px-3 py-1.5 text-xs transition"
+          :class="
+            severityFilter === 'critical'
+              ? 'border-(--selected)/40 bg-(--selected)/50 text-(--selected)'
+              : 'border-[var(--border)]  text-[var(--muted)] hover:text-[var(--text)]'
+          "
           @click="severityFilter = 'critical'"
         >
           Critical
@@ -70,168 +103,48 @@ function formatTime(ts: number): string {
       </div>
     </div>
 
-    <div class="feed-body">
+    <div class="mt-4 max-h-[30rem] overflow-y-auto pr-1">
       <TransitionGroup
         v-if="filteredActivities.length"
         name="feed-item"
         tag="ul"
-        class="feed-list"
+        class="m-0 grid list-none gap-3 p-0"
       >
         <li
           v-for="event in filteredActivities"
           :key="event.id"
-          :class="[`severity-${event.severity}`, { source: event.source }]"
+          class="rounded-2xl border px-4 py-3"
+          :class="
+            event.severity === 'critical'
+              ? 'border-rose-300/35'
+              : event.severity === 'warning'
+                ? 'border-amber-300/35'
+                : 'border-sky-300/25'
+          "
         >
-          <div class="feed-meta">
-            <span class="time">{{ formatTime(event.timestamp) }}</span>
-            <span class="source">{{ event.source ?? "system" }}</span>
+          <div
+            class="flex flex-wrap items-center justify-between gap-2 text-[0.68rem] uppercase tracking-[0.12em] text-[var(--muted)]"
+          >
+            <span>{{ formatTime(event.timestamp) }}</span>
+            <span>{{ event.source ?? "system" }}</span>
           </div>
-          <p class="msg">{{ event.message }}</p>
+          <p class="m-0 mt-2 text-sm text-[var(--text)] sm:text-[0.95rem]">
+            {{ event.message }}
+          </p>
         </li>
       </TransitionGroup>
 
-      <div v-else class="feed-empty">No events match the current filters.</div>
+      <div
+        v-else
+        class="grid min-h-44 place-items-center rounded-2xl border border-dashed border-[var(--border)] text-sm text-[var(--muted)]"
+      >
+        No events match the current filters.
+      </div>
     </div>
   </section>
 </template>
 
 <style scoped>
-.feed-panel {
-  border: 1px solid rgba(148, 163, 184, 0.14);
-  border-radius: 28px;
-  padding: 1.6rem;
-  background: linear-gradient(
-    180deg,
-    rgba(15, 23, 42, 0.88),
-    rgba(2, 6, 23, 0.82)
-  );
-  box-shadow: 0 30px 80px rgba(2, 6, 23, 0.28);
-}
-
-.feed-header,
-.feed-meta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-.eyebrow {
-  margin: 0;
-  color: #7dd3fc;
-  text-transform: uppercase;
-  font-size: 0.75rem;
-  letter-spacing: 0.12em;
-}
-
-h2 {
-  margin: 0.2rem 0 0;
-  font-size: clamp(1.15rem, 2vw, 1.45rem);
-}
-
-.count {
-  padding: 0.4rem 0.7rem;
-  border-radius: 999px;
-  background: rgba(96, 165, 250, 0.12);
-  color: #bfdbfe;
-  font-size: 0.82rem;
-}
-
-.feed-controls {
-  display: grid;
-  gap: 1rem;
-  margin-top: 1.2rem;
-}
-
-input[type="search"] {
-  width: 100%;
-  border: 1px solid rgba(148, 163, 184, 0.16);
-  border-radius: 18px;
-  padding: 1rem 1.1rem;
-  background: rgba(15, 23, 42, 0.74);
-  color: #e2e8f0;
-  outline: none;
-}
-
-input[type="search"]::placeholder {
-  color: #64748b;
-}
-
-.severity-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-.severity-pills button {
-  border: 1px solid rgba(148, 163, 184, 0.14);
-  border-radius: 999px;
-  padding: 0.42rem 0.78rem;
-  background: rgba(15, 23, 42, 0.72);
-  color: #cbd5e1;
-}
-
-.severity-pills button.active {
-  background: rgba(125, 211, 252, 0.16);
-  color: #f8fafc;
-}
-
-.feed-body {
-  margin-top: 1rem;
-  max-height: 30rem;
-  overflow: auto;
-  padding-right: 0.6rem;
-}
-
-.feed-list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: grid;
-  gap: 1rem;
-}
-
-.feed-list li {
-  border-radius: 18px;
-  padding: 1rem 1.1rem;
-  background: rgba(15, 23, 42, 0.76);
-  border: 1px solid rgba(148, 163, 184, 0.1);
-}
-
-.feed-list li.severity-info {
-  border-color: rgba(125, 211, 252, 0.2);
-}
-
-.feed-list li.severity-warning {
-  border-color: rgba(251, 191, 36, 0.24);
-}
-
-.feed-list li.severity-critical {
-  border-color: rgba(248, 113, 113, 0.28);
-}
-
-.feed-meta {
-  color: #94a3b8;
-  font-size: 0.78rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-}
-
-.msg {
-  margin: 0.45rem 0 0;
-  color: #e2e8f0;
-  line-height: 1.45;
-}
-
-.feed-empty {
-  display: grid;
-  place-items: center;
-  min-height: 12rem;
-  color: #94a3b8;
-  border-radius: 20px;
-  border: 1px dashed rgba(148, 163, 184, 0.16);
-}
-
 .feed-item-enter-active,
 .feed-item-leave-active {
   transition: all 220ms ease;
