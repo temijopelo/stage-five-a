@@ -7,9 +7,8 @@ import vueDevTools from "vite-plugin-vue-devtools";
 
 // https://vite.dev/config/
 export default defineConfig({
-  // When deploying to GitHub Pages under a repo (https://<user>.github.io/stage-five-a)
-  // set the base path to the repository name so assets load correctly.
-  base: "/stage-five-a/",
+  // Use a relative base so the same build works on GitHub Pages and Vercel.
+  base: "./",
   plugins: [tailwindcss(), vue(), vueDevTools()],
   resolve: {
     alias: {
